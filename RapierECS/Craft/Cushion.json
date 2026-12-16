@@ -1,0 +1,74 @@
+{
+  "commands": [
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "T",
+        "expression": "22 mm"
+      }
+    },
+    {
+      "command": "solid.box",
+      "params": {
+        "name": "Blank",
+        "length": 42,
+        "width": 38,
+        "height": "T",
+        "corner": [
+          -21.0,
+          -19.0,
+          0
+        ],
+        "operation": "new"
+      }
+    },
+    {
+      "command": "solid.fillet",
+      "params": {
+        "name": "RoundCorners",
+        "radius": 12,
+        "edges": [
+          [
+            21.0,
+            19.0,
+            11.0
+          ],
+          [
+            21.0,
+            -19.0,
+            11.0
+          ],
+          [
+            -21.0,
+            19.0,
+            11.0
+          ],
+          [
+            -21.0,
+            -19.0,
+            11.0
+          ]
+        ]
+      }
+    },
+    {
+      "command": "solid.fillet",
+      "params": {
+        "name": "SoftEdges",
+        "radius": 8,
+        "edges": [
+          [
+            0,
+            19.0,
+            0
+          ],
+          [
+            0,
+            19.0,
+            22
+          ]
+        ]
+      }
+    }
+  ]
+}

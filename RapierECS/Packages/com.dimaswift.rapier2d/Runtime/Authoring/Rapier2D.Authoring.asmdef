@@ -1,0 +1,5 @@
+{
+  "name": "Rapier2D.Authoring",
+  "rootNamespace": "Rapier2D",
+  "references": ["Rapier2D","Unity.Entities","Unity.Entities.Hybrid","Unity.Mathematics","Unity.Transforms"]
+}

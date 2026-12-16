@@ -1,0 +1,30 @@
+{
+  "name": "com.dimaswift.rapier2d",
+  "displayName": "Rapier 2D for Entities",
+  "description": "Fixed-step Rapier 2D for Unity Entities with stable IDs, batched simulation, deformables, scene queries and rollback. Includes an Apple silicon macOS plugin.",
+  "version": "0.1.0",
+  "unity": "6000.7",
+  "dependencies": {
+    "com.unity.entities": "6.7.0",
+    "com.unity.collections": "6.7.0",
+    "com.unity.burst": "2.0.0"
+  },
+  "author": {
+    "name": "Dimas Swift",
+    "url": "https://github.com/dimaswift"
+  },
+  "keywords": [
+    "physics",
+    "2d",
+    "rapier",
+    "ecs",
+    "rollback"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dimaswift/rapier-unity.git",
+    "directory": "RapierECS/Packages/com.dimaswift.rapier2d"
+  },
+  "documentationUrl": "https://github.com/dimaswift/rapier-unity/tree/main/RapierECS/Packages/com.dimaswift.rapier2d",
+  "changelogUrl": "https://github.com/dimaswift/rapier-unity/blob/main/RapierECS/Packages/com.dimaswift.rapier2d/CHANGELOG.md"
+}

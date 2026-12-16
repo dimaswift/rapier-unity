@@ -1,0 +1,6 @@
+{
+  "name":"Rapier2D.Tests",
+  "references":["Rapier2D","Unity.Entities","Unity.Transforms","Unity.Mathematics","Unity.Collections"],
+  "includePlatforms":["Editor"],
+  "optionalUnityReferences":["TestAssemblies"]
+}

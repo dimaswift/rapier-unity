@@ -1,0 +1,106 @@
+{
+  "commands": [
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "T",
+        "expression": "8 mm"
+      }
+    },
+    {
+      "command": "solid.cylinder",
+      "params": {
+        "name": "Blank",
+        "operation": "new",
+        "radius": 20.0,
+        "height": "T",
+        "base": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "command": "solid.fillet",
+      "params": {
+        "name": "Rim",
+        "radius": 2,
+        "edges": [
+          [
+            0,
+            20.0,
+            0
+          ],
+          [
+            0,
+            20.0,
+            8
+          ]
+        ]
+      }
+    },
+    {
+      "command": "solid.cylinder",
+      "params": {
+        "name": "Inset",
+        "operation": "cut",
+        "radius": 16,
+        "height": 3,
+        "base": [
+          0,
+          0,
+          "T-1.6"
+        ]
+      }
+    },
+    {
+      "command": "solid.hole",
+      "params": {
+        "name": "Eyelet1",
+        "diameter": 4,
+        "position": [
+          -5,
+          -5,
+          "T"
+        ]
+      }
+    },
+    {
+      "command": "solid.hole",
+      "params": {
+        "name": "Eyelet2",
+        "diameter": 4,
+        "position": [
+          -5,
+          5,
+          "T"
+        ]
+      }
+    },
+    {
+      "command": "solid.hole",
+      "params": {
+        "name": "Eyelet3",
+        "diameter": 4,
+        "position": [
+          5,
+          -5,
+          "T"
+        ]
+      }
+    },
+    {
+      "command": "solid.hole",
+      "params": {
+        "name": "Eyelet4",
+        "diameter": 4,
+        "position": [
+          5,
+          5,
+          "T"
+        ]
+      }
+    }
+  ]
+}

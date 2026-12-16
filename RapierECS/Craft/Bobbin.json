@@ -1,0 +1,94 @@
+{
+  "commands": [
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "T",
+        "expression": "34 mm"
+      }
+    },
+    {
+      "command": "solid.cylinder",
+      "params": {
+        "name": "Base",
+        "operation": "new",
+        "radius": 16,
+        "height": 5,
+        "base": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "command": "solid.cylinder",
+      "params": {
+        "name": "Drum",
+        "operation": "join",
+        "radius": 10,
+        "height": "T-10",
+        "base": [
+          0,
+          0,
+          5
+        ]
+      }
+    },
+    {
+      "command": "solid.cylinder",
+      "params": {
+        "name": "Crown",
+        "operation": "join",
+        "radius": 16,
+        "height": 5,
+        "base": [
+          0,
+          0,
+          "T-5"
+        ]
+      }
+    },
+    {
+      "command": "solid.fillet",
+      "params": {
+        "name": "Rims",
+        "radius": 1.4,
+        "edges": [
+          [
+            16,
+            0,
+            0
+          ],
+          [
+            16,
+            0,
+            5
+          ],
+          [
+            16,
+            0,
+            29
+          ],
+          [
+            16,
+            0,
+            34
+          ]
+        ]
+      }
+    },
+    {
+      "command": "solid.hole",
+      "params": {
+        "name": "Eyelet1",
+        "diameter": 7,
+        "position": [
+          0,
+          0,
+          "T"
+        ]
+      }
+    }
+  ]
+}

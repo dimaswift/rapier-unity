@@ -1,0 +1,6 @@
+{
+  "name": "Rapier2D",
+  "rootNamespace": "Rapier2D",
+  "references": ["Unity.Entities","Unity.Transforms","Unity.Mathematics","Unity.Collections","Unity.Burst"],
+  "allowUnsafeCode": true
+}
