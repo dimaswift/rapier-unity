@@ -44,6 +44,7 @@ namespace Rapier2D
         [DllImport(Library,CallingConvention=CallingConvention.Cdecl)] static extern int ru_call(IntPtr handle,Op op,uint id,Buffer input,Buffer aux,Buffer output);
 
         IntPtr handle;
+        ulong tick;
         readonly int owner=Environment.CurrentManagedThreadId;
         public RapierWorld() : this(SimulationSettings.Default) {}
         public RapierWorld(SimulationSettings settings) {
@@ -73,7 +74,13 @@ namespace Rapier2D
             }
             list.ResizeUninitialized(n);
         }
-        public ulong Tick { get { ulong tick=0; Call(Op.Tick,output:Buffer.One(&tick)); return tick; } }
+        public ulong Tick {
+            get {
+                CheckOwner();
+                if(handle==IntPtr.Zero) throw new ObjectDisposedException(nameof(RapierWorld));
+                return tick;
+            }
+        }
         public void Configure(SimulationSettings settings) => Call(Op.Configure,input:Buffer.One(&settings));
         public void Spawn(BodySpec body) => Call(Op.Spawn,input:Buffer.One(&body));
         /// <summary>Ascending, unique IDs. One validated transaction.</summary>
@@ -109,8 +116,8 @@ namespace Rapier2D
             Call(Op.SetCluster,id,Buffer.One(&c));
         }
         /// <summary>Advance exactly one fixed tick. Direct callers supply commands in canonical order.</summary>
-        public void Step(NativeArray<PhysicsCommand> commands=default) => Call(Op.Step,input:Buffer.Input(commands));
-        public void Step(PhysicsCommand command) => Call(Op.Step,input:Buffer.One(&command));
+        public void Step(NativeArray<PhysicsCommand> commands=default) { Call(Op.Step,input:Buffer.Input(commands)); tick++; }
+        public void Step(PhysicsCommand command) { Call(Op.Step,input:Buffer.One(&command)); tick++; }
         public void DetectCollisions() => Call(Op.Detect);
         public BodyState GetBody(uint id) { BodyState body=default; Call(Op.Motion,id,output:Buffer.One(&body)); return body; }
         public void Bodies(ref NativeList<BodyState> output) => Read(Op.Bodies,ref output);
@@ -146,6 +153,9 @@ namespace Rapier2D
         /// <summary>Use buffer.AsSpan(0, length) after Save(ref buffer).</summary>
         public void Restore(ReadOnlySpan<byte> bytes) {
             fixed(byte* ptr=bytes) Call(Op.Restore,input:new Buffer(ptr,bytes.Length,1));
+            ulong restored=0;
+            Call(Op.Tick,output:Buffer.One(&restored));
+            tick=restored;
         }
         public void Digest(ref NativeList<byte> bytes) => Read(Op.Digest,ref bytes);
     }

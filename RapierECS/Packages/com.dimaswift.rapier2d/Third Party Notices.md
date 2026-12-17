@@ -10,6 +10,9 @@ bytemuck 1.25.2 | Zlib OR Apache-2.0 OR MIT | https://github.com/Lokathor/bytemu
 cc 1.14.0 | MIT OR Apache-2.0 | https://github.com/rust-lang/cc-rs
 cfg-if 1.0.5 | MIT OR Apache-2.0 | https://github.com/rust-lang/cfg-if
 constant_time_eq 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 | https://codeberg.org/cesarb/constant_time_eq
+crossbeam-deque 0.8.8 | MIT OR Apache-2.0 | https://github.com/crossbeam-rs/crossbeam
+crossbeam-epoch 0.9.21 | MIT OR Apache-2.0 | https://github.com/crossbeam-rs/crossbeam
+crossbeam-utils 0.8.23 | MIT OR Apache-2.0 | https://github.com/crossbeam-rs/crossbeam
 downcast-rs 2.0.2 | MIT OR Apache-2.0 | https://github.com/marcianx/downcast-rs
 either 1.19.0 | MIT OR Apache-2.0 | https://github.com/rayon-rs/either
 ena 0.14.4 | MIT OR Apache-2.0 | https://github.com/rust-lang/ena
@@ -43,6 +46,8 @@ profiling-procmacros 1.0.18 | MIT OR Apache-2.0 | https://github.com/aclysma/pro
 quote 1.0.47 | MIT OR Apache-2.0 | https://github.com/dtolnay/quote
 rapier2d 0.36.1 | Apache-2.0 | https://github.com/dimforge/rapier
 rawpointer 0.2.1 | MIT/Apache-2.0 | https://github.com/bluss/rawpointer/
+rayon 1.12.0 | MIT OR Apache-2.0 | https://github.com/rayon-rs/rayon
+rayon-core 1.13.0 | MIT OR Apache-2.0 | https://github.com/rayon-rs/rayon
 robust 1.2.0 | MIT OR Apache-2.0 | https://github.com/georust/robust
 rustversion 1.0.23 | MIT OR Apache-2.0 | https://github.com/dtolnay/rustversion
 serde 1.0.230 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde
@@ -476,7 +481,7 @@ Apache License
    limitations under the License.
 
 ================================================================
-arrayvec 0.7.9, autocfg 1.5.2, bitflags 2.13.2, cc 1.14.0, cfg-if 1.0.5, either 1.19.0, ena 0.14.4, equivalent 1.0.3, find-msvc-tools 0.1.18, hashbrown 0.16.1, hashbrown 0.17.2, indexmap 2.15.0, log 0.4.35, matrixmultiply 0.3.11, num-bigint 0.4.8, num-complex 0.4.6, num-derive 0.5.1, num-integer 0.1.47, num-rational 0.4.2, num-traits 0.2.19, rawpointer 0.2.1, robust 1.2.0, smallvec 1.16.6
+arrayvec 0.7.9, autocfg 1.5.2, bitflags 2.13.2, cc 1.14.0, cfg-if 1.0.5, crossbeam-deque 0.8.8, crossbeam-epoch 0.9.21, crossbeam-utils 0.8.23, either 1.19.0, ena 0.14.4, equivalent 1.0.3, find-msvc-tools 0.1.18, hashbrown 0.16.1, hashbrown 0.17.2, indexmap 2.15.0, log 0.4.35, matrixmultiply 0.3.11, num-bigint 0.4.8, num-complex 0.4.6, num-derive 0.5.1, num-integer 0.1.47, num-rational 0.4.2, num-traits 0.2.19, rawpointer 0.2.1, rayon 1.12.0, rayon-core 1.13.0, robust 1.2.0, smallvec 1.16.6
 
 Apache License
                         Version 2.0, January 2004
@@ -1485,6 +1490,37 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ================================================================
+crossbeam-deque 0.8.8, crossbeam-epoch 0.9.21, crossbeam-utils 0.8.23
+
+The MIT License (MIT)
+
+Copyright (c) 2019 The Crossbeam Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+================================================================
 downcast-rs 2.0.2
 
 Apache License
@@ -1748,7 +1784,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ================================================================
-ena 0.14.4
+ena 0.14.4, rayon 1.12.0, rayon-core 1.13.0
 
 Copyright (c) 2010 The Rust Project Developers
 

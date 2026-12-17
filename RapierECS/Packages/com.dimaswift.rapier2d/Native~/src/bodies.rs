@@ -307,9 +307,10 @@ impl State {
         });
         Ok(())
     }
-    pub fn motion(&self, id: u32) -> Result<Motion> {
-        let b = &self.world.bodies[self.body(id)?];
-        Ok(Motion {
+    #[inline]
+    pub fn motion_handle(&self, id: u32, handle: RigidBodyHandle) -> Motion {
+        let b = &self.world.bodies[handle];
+        Motion {
             id,
             flags: (b.is_sleeping() as u32)
                 | ((b.is_enabled() as u32) << 1)
@@ -319,7 +320,10 @@ impl State {
             velocity: b.linvel(),
             spin: b.angvel(),
             mass: b.mass(),
-        })
+        }
+    }
+    pub fn motion(&self, id: u32) -> Result<Motion> {
+        Ok(self.motion_handle(id, self.body(id)?))
     }
     pub fn joint(&mut self, d: &Joint) -> Result {
         require(

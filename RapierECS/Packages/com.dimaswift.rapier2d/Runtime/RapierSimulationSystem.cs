@@ -42,14 +42,19 @@ namespace Rapier2D
         NativeList<uint> removed;
         NativeList<BodyState> motions;
         NativeList<PhysicsEvent> events;
+        EntityQuery retireQuery, spawnQuery, bindingQuery;
 
         public RapierWorld Physics => physics ??= new RapierWorld();
+        public NativeArray<BodyState>.ReadOnly LastBodies => motions.AsArray().AsReadOnly();
         protected override void OnCreate() {
             RequireForUpdate<RapierClock>();
             pending=new NativeList<BodySpec>(Allocator.Persistent);
             removed=new NativeList<uint>(Allocator.Persistent);
             motions=new NativeList<BodyState>(Allocator.Persistent);
             events=new NativeList<PhysicsEvent>(Allocator.Persistent);
+            retireQuery=SystemAPI.QueryBuilder().WithAll<Binding>().WithNone<RapierBody>().Build();
+            spawnQuery=SystemAPI.QueryBuilder().WithAll<RapierBody,LocalTransform,BodyState>().WithNone<Binding>().Build();
+            bindingQuery=SystemAPI.QueryBuilder().WithAll<Binding>().Build();
         }
         protected override void OnDestroy() {
             Dependency.Complete();
@@ -59,9 +64,8 @@ namespace Rapier2D
 
         public void SyncTopology() {
             Dependency.Complete();
+            if(retireQuery.IsEmptyIgnoreFilter && spawnQuery.IsEmptyIgnoreFilter) return;
             pending.Clear(); removed.Clear();
-            if(SystemAPI.QueryBuilder().WithAll<Binding>().WithNone<RapierBody>().Build().IsEmptyIgnoreFilter &&
-               SystemAPI.QueryBuilder().WithAll<RapierBody,LocalTransform,BodyState>().WithNone<Binding>().Build().IsEmptyIgnoreFilter) return;
             using var retire=new EntityCommandBuffer(Allocator.Temp);
             foreach(var (binding,entity) in SystemAPI.Query<RefRO<Binding>>().WithNone<RapierBody>().WithEntityAccess()) {
                 removed.Add(binding.ValueRO.Id);
@@ -88,13 +92,13 @@ namespace Rapier2D
 
         protected override void OnUpdate() {
             var e=SystemAPI.GetSingletonEntity<RapierClock>();
-            if(!EntityManager.GetComponentData<RapierClock>(e).Paused) AdvanceCore(e);
+            if(!EntityManager.GetComponentData<RapierClock>(e).Paused) AdvanceCore(e,false);
         }
 
         /// <summary>Manual tick for paused simulation, tests or a custom network clock.</summary>
-        public void Advance(Entity session) { AdvanceCore(session); Dependency.Complete(); }
+        public void Advance(Entity session) { AdvanceCore(session,true); }
 
-        void AdvanceCore(Entity session) {
+        void AdvanceCore(Entity session,bool synchronous) {
             SyncTopology();
             var input=EntityManager.GetBuffer<PhysicsCommand>(session);
             var commands=input.AsNativeArray();
@@ -105,30 +109,35 @@ namespace Rapier2D
                         throw new InvalidOperationException("Duplicate (sequence, body ID) in a Rapier frame.");
             }
             Physics.Step(commands);
-            input.Clear();
-            PublishCore(session);
+            if(commands.Length!=0) input.Clear();
+            PublishCore(session,synchronous);
         }
 
         /// <summary>Refresh output after restoring the native state. Entity topology must match the checkpoint.</summary>
-        public void Publish(Entity session) { PublishCore(session); Dependency.Complete(); }
+        public void Publish(Entity session) { PublishCore(session,true); }
 
-        void PublishCore(Entity session) {
+        void PublishCore(Entity session,bool synchronous) {
             Dependency.Complete();
             Physics.Bodies(ref motions);
             Physics.Events(ref events);
-            EntityManager.GetBuffer<PhysicsEvent>(session).CopyFrom(events.AsArray());
+            var eventBuffer=EntityManager.GetBuffer<PhysicsEvent>(session);
+            if(events.Length!=0) eventBuffer.CopyFrom(events.AsArray());
+            else if(eventBuffer.Length!=0) eventBuffer.Clear();
             var clock=EntityManager.GetComponentData<RapierClock>(session);
             clock.Tick=Physics.Tick;
             EntityManager.SetComponentData(session,clock);
             var job=new WriteTransforms {States=motions.AsArray()};
-            if(motions.Length<256) job.Run();
-            else Dependency=job.ScheduleParallel(Dependency);
+            if(motions.Length<=(synchronous?8192:2048)) job.Run();
+            else {
+                Dependency=job.ScheduleParallel(Dependency);
+                if(synchronous) Dependency.Complete();
+            }
         }
 
         /// <summary>Use after destroying all registered entities and before starting another scene.</summary>
         public void ResetWorld() {
             SyncTopology();
-            if(!SystemAPI.QueryBuilder().WithAll<Binding>().Build().IsEmptyIgnoreFilter)
+            if(!bindingQuery.IsEmptyIgnoreFilter)
                 throw new InvalidOperationException("Remove RapierBody entities before resetting a world.");
             physics?.Dispose();
             physics=null;

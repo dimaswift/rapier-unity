@@ -76,14 +76,20 @@ impl Context {
         if blake3::hash(payload).as_bytes() != checksum {
             return Err(CORRUPT);
         }
-        let candidate: State = bincode::DefaultOptions::new()
+        let mut candidate: State = bincode::DefaultOptions::new()
             .with_fixint_encoding()
             .with_limit(MAX_BYTES as u64)
             .reject_trailing_bytes()
             .deserialize(&payload[4..])
             .map_err(|_| CORRUPT)?;
+        candidate.init_runtime();
         self.state = candidate;
-        self.scratch = Scratch::default();
+        self.scratch.events.0.get_mut().unwrap().clear();
+        self.scratch.broken.clear();
+        self.scratch.hits.clear();
+        self.scratch.lines.0.clear();
+        self.scratch.bytes.clear();
+        self.scratch.body_list_dirty = true;
         Ok(())
     }
     unsafe fn call(
@@ -98,8 +104,14 @@ impl Context {
         let x = &mut self.scratch;
         match op {
             1 => s.configure(*input.one()?)?,
-            2 => s.spawn(input.data()?)?,
-            3 => s.remove(id)?,
+            2 => {
+                s.spawn(input.data()?)?;
+                x.body_list_dirty = true;
+            }
+            3 => {
+                s.remove(id)?;
+                x.body_list_dirty = true;
+            }
             4 => {
                 let h = s.body(id)?;
                 let c = input.one::<bodies::Shape>()?.build(id, aux.data()?)?;
@@ -131,7 +143,42 @@ impl Context {
                 for _ in s.world.bodies.iter_mut() {}
             }
             12 => return out.copy(x.events.0.get_mut().unwrap()),
-            13 => return out.write(s.bodies.keys().map(|&id| s.motion(id).unwrap())),
+            13 => {
+                if x.body_list_dirty {
+                    x.body_list.clear();
+                    x.body_list.extend(s.bodies.iter().map(|(&id, &h)| (id, h)));
+                    x.body_list_dirty = false;
+                }
+                let cap = out.check::<Motion>()?;
+                let n = x.body_list.len();
+                require(n <= i32::MAX as usize)?;
+                if n <= cap && n > 0 {
+                    let dst = std::slice::from_raw_parts_mut(out.ptr.cast::<Motion>(), n);
+                    let list = &x.body_list;
+                    if n >= 1024 {
+                        let pool = shared_pool();
+                        if pool.current_num_threads() > 1 {
+                            use rapier2d::rayon::prelude::*;
+                            pool.install(|| {
+                                dst.par_chunks_mut(256)
+                                    .zip(list.par_chunks(256))
+                                    .for_each(|(out_chunk, in_chunk)| {
+                                        for (dst_m, &(bid, bh)) in
+                                            out_chunk.iter_mut().zip(in_chunk)
+                                        {
+                                            *dst_m = s.motion_handle(bid, bh);
+                                        }
+                                    });
+                            });
+                            return Ok(n as i32);
+                        }
+                    }
+                    for (dst_m, &(bid, bh)) in dst.iter_mut().zip(list.iter()) {
+                        *dst_m = s.motion_handle(bid, bh);
+                    }
+                }
+                return Ok(n as i32);
+            }
             14 => return out.copy(&[s.motion(id)?]),
             15 => return out.copy(&[s.tick]),
             16 => {

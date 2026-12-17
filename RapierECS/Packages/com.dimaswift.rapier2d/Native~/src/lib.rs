@@ -4,7 +4,72 @@ use rapier2d::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, OnceLock};
+
+fn worker_count() -> usize {
+    #[cfg(target_os = "macos")]
+    {
+        extern "C" {
+            fn sysctlbyname(
+                name: *const std::ffi::c_char,
+                oldp: *mut std::ffi::c_void,
+                oldlenp: *mut usize,
+                newp: *mut std::ffi::c_void,
+                newlen: usize,
+            ) -> i32;
+        }
+        let mut val: u32 = 0;
+        let mut size = std::mem::size_of::<u32>();
+        let rc = unsafe {
+            sysctlbyname(
+                c"hw.perflevel0.physicalcpu".as_ptr(),
+                (&mut val as *mut u32).cast(),
+                &mut size,
+                std::ptr::null_mut(),
+                0,
+            )
+        };
+        if rc == 0 && val > 0 {
+            return (val as usize).min(4);
+        }
+    }
+    std::thread::available_parallelism()
+        .map(|n| n.get().min(4))
+        .unwrap_or(1)
+}
+
+pub(crate) fn shared_pool() -> Arc<rapier2d::rayon::ThreadPool> {
+    static POOL: OnceLock<Arc<rapier2d::rayon::ThreadPool>> = OnceLock::new();
+    POOL.get_or_init(|| {
+        let threads = std::env::var("RAPIER_THREADS")
+            .ok()
+            .and_then(|s| s.parse::<usize>().ok())
+            .filter(|&n| n >= 1)
+            .unwrap_or_else(worker_count);
+        Arc::new(
+            rapier2d::rayon::ThreadPoolBuilder::new()
+                .num_threads(threads)
+                .thread_name(|i| format!("rapier-worker-{i}"))
+                .start_handler(|_| {
+                    #[cfg(target_os = "macos")]
+                    unsafe {
+                        extern "C" {
+                            fn pthread_set_qos_class_self_np(
+                                qos_class: u32,
+                                relative_priority: i32,
+                            ) -> i32;
+                        }
+                        // QOS_CLASS_USER_INTERACTIVE (0x21): keep physics workers on
+                        // Performance cores alongside Unity's main thread.
+                        let _ = pthread_set_qos_class_self_np(0x21, 0);
+                    }
+                })
+                .build()
+                .expect("failed to build rapier thread pool"),
+        )
+    })
+    .clone()
+}
 mod bodies;
 mod ffi;
 mod query;
@@ -139,6 +204,8 @@ struct Scratch {
     hits: Vec<Hit>,
     lines: Lines,
     bytes: Vec<u8>,
+    body_list: Vec<(u32, RigidBodyHandle)>,
+    body_list_dirty: bool,
 }
 struct Context {
     state: State,
@@ -146,6 +213,10 @@ struct Context {
     poisoned: bool,
 }
 impl State {
+    fn init_runtime(&mut self) {
+        self.world.physics_pipeline.counters.disable();
+        self.world.set_thread_pool(Some(shared_pool()));
+    }
     fn new(settings: Settings) -> Result<Self> {
         let mut s = State {
             world: PhysicsWorld::default(),
@@ -156,6 +227,7 @@ impl State {
             next_piece: 0x80000000,
             controllers: BTreeMap::new(),
         };
+        s.init_runtime();
         s.configure(settings)?;
         Ok(s)
     }

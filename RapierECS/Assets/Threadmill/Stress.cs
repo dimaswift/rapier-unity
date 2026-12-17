@@ -1,5 +1,7 @@
 using System;
+using Unity.Burst;
 using Unity.Collections;
+using Unity.Jobs;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -87,6 +89,7 @@ public partial class Threadmill
         return new Mesh {name="Stitched bead",vertices=vertices,normals=vertices,triangles=indices};
     }
     void ReleaseStress() {
+        if(awakeBeadsRef.IsCreated) awakeBeadsRef.Dispose();
         if(!stressBodies.IsCreated)return;
         stressBodies.Dispose();
         lastBeads.Dispose(); currentBeads.Dispose();
@@ -102,16 +105,35 @@ public partial class Threadmill
             input.Add(PhysicsCommand.For(FirstBead+(uint)i,ActionKind.Velocity,v,rng.NextFloat(-9,9),order++));
         }
     }
+    [BurstCompile]
+    struct ExtractBeadsJob : IJob
+    {
+        [ReadOnly] public NativeArray<BodyState>.ReadOnly Bodies;
+        public NativeArray<float4> Output;
+        public NativeReference<int> AwakeCount;
+        public void Execute() {
+            int awake=0;
+            for(int k=0;k<Bodies.Length;k++) {
+                var b=Bodies[k];
+                if(b.Id<FirstBead) continue;
+                int i=(int)(b.Id-FirstBead);
+                Output[i]=new float4(b.Position,b.Angle,0);
+                if(!b.Sleeping) awake++;
+            }
+            AwakeCount.Value=awake;
+        }
+    }
+    NativeReference<int> awakeBeadsRef;
     void SampleStress() {
         (lastBeads,currentBeads)=(currentBeads,lastBeads);
-        Physics2.Bodies(ref stressBodies);
-        awakeBeads=0;
-        foreach(var b in stressBodies) {
-            if(b.Id<FirstBead)continue;
-            int i=(int)(b.Id-FirstBead);
-            currentBeads[i]=new float4(b.Position,b.Angle,0);
-            if(!b.Sleeping)awakeBeads++;
+        var source=sim.LastBodies;
+        if(source.Length==0) {
+            Physics2.Bodies(ref stressBodies);
+            source=stressBodies.AsArray().AsReadOnly();
         }
+        if(!awakeBeadsRef.IsCreated) awakeBeadsRef=new NativeReference<int>(Allocator.Persistent);
+        new ExtractBeadsJob {Bodies=source,Output=currentBeads,AwakeCount=awakeBeadsRef}.Run();
+        awakeBeads=awakeBeadsRef.Value;
         upload=true;
     }
     void SnapStress() {
